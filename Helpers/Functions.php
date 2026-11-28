@@ -30,6 +30,7 @@ namespace Jefferson49\Webtrees\Helpers;
 
 use Exception;
 use Fig\Http\Message\RequestMethodInterface;
+use Fisharebest\Collection\Collection;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Enums\AccessLevel;
 use Fisharebest\Webtrees\Fact;
@@ -37,11 +38,12 @@ use Fisharebest\Webtrees\GedcomRecord;
 use Fisharebest\Webtrees\Html;
 use Fisharebest\Webtrees\Module\ModuleInterface;
 use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Services\UserService;
 use Fisharebest\Webtrees\Validator;
 use Fisharebest\Webtrees\Webtrees;
 use Fisharebest\Webtrees\User;
 use Illuminate\Database\Capsule\Manager as DB;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Collection as IlluminateCollection;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Jefferson49\Webtrees\Log\CustomModuleLogInterface;
 use Psr\Clock\ClockInterface;
@@ -128,32 +130,22 @@ class Functions
     /**
      * All users
      *
-     * @return Collection<array-key,User>
+     * @return Collection<int,User>|IlluminateCollection<int,User>|
      */
-    public static function getAllUsers(): Collection
+    public static function getAllUsers(): Collection|IlluminateCollection
     {
-        $query = DB::table('user')
-        ->where('user.user_id', '>', '0')
-        ->select([
-            'user_id',
-            'user_name',
-            'real_name',
-            'email',
-        ]);
-
-        return $query
-            ->get()
-            ->map(User::rowMapper());
+        $user_service = self::getFromContainer(UserService::class);
+        return $user_service->all();
     }
 
 	/**
      * Get an array [name => title] for all trees, for which the current user is manager
      *
-     * @param Collection $trees The trees, for which the list shall be generated
+     * @param Collection|IlluminateCollection $trees The trees, for which the list shall be generated
      *
      * @return array            error message
      */
-    public static function getTreeNameTitleList(Collection $trees): array {
+    public static function getTreeNameTitleList(Collection|IlluminateCollection $trees): array {
 
         $tree_list = [];
 
@@ -178,12 +170,21 @@ class Functions
     final public static function getPreferenceForModule(string $module_name, string $setting_name, string $default = ''): string
     {
         //Code from:  Fisharebest\Webtrees\Module\AbstractModule->getPreference
-        //Last check: 2026-09-26
+        //Last check: 2026-11-28
 
-        return DB::table('module_setting')
-            ->where('module_name', '=', $module_name)
-            ->where('setting_name', '=', $setting_name)
-            ->value('setting_value') ?? $default;
+        if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
+            return DB::query()
+                ->from('module_setting')
+                ->whereEqual('module_name', $module_name)
+                ->whereEqual('setting_name', $setting_name)
+                ->value('setting_value') ?? $default;
+        }
+        else {
+            return DB::table('module_setting')
+                ->where('module_name', '=', $module_name)
+                ->where('setting_name', '=', $setting_name)
+                ->value('setting_value') ?? $default;
+        }
     }
 
     /**
@@ -213,7 +214,7 @@ class Functions
      * @param ?int          $access_level
      * @param bool          $ignore_deleted
      *
-     * @return Collection<int,Fact>
+     * @return Collection<int,Fact>|IlluminateCollection<int,Fact>
      */
     public static function getRecordFacts(
         GedcomRecord $record,
@@ -221,7 +222,7 @@ class Functions
         bool $sort = false,
         ?int $access_level = null,
         bool $ignore_deleted = false
-    ): Collection {
+    ): Collection|IlluminateCollection {
 
         if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
             return $record->facts($filter, $sort, $access_level === null ? null : AccessLevel::from($access_level), $ignore_deleted);

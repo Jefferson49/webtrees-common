@@ -20,7 +20,8 @@
         "php": ">=7.4",
         "composer/semver": "=3.4.4",
         "fig/http-message-util": "1.1.5",
-        "guzzlehttp/guzzle": "7.17.0"
+        "guzzlehttp/guzzle": "7.17.0",
+        "illuminate/collections": "12.73.0"
     },
     "replace": {
         "psr/http-client": "*",

@@ -19,7 +19,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *
- * 
+ *
  * Custom module specific logs
  *
  */
@@ -29,9 +29,12 @@ declare(strict_types=1);
 namespace Jefferson49\Webtrees\Log;
 
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Log;
 use Fisharebest\Webtrees\Validator;
 use Fisharebest\Webtrees\Tree;
+use Fisharebest\Webtrees\Webtrees;
+use Illuminate\Database\Capsule\Manager as IlluminateDB;
 use Jefferson49\Webtrees\Helpers\Functions;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -42,7 +45,8 @@ use Psr\Http\Message\ServerRequestInterface;
 class CustomModuleLog extends Log
 {
     //Define additonal debug type
-    private const TYPE_DEBUG = 'debug';
+    private const TYPE_DEBUG                      = 'debug';
+    private const TYPE_CUSTOM_MODULE_INSTALLATION = 'custom module installation';
 
     /**
      * Only if debugging is activated, store a new module specific debug log in the message log.
@@ -61,9 +65,22 @@ class CustomModuleLog extends Log
     }
 
     /**
+     * Only if debugging is activated, store a new module specific debug log in the message log.
+     *
+     * @param CustomModuleLogInterface $custom_module
+     * @param string                   $message
+     *
+     * @return void
+     */
+    public static function addCustomModuleInstallationLog(CustomModuleLogInterface $custom_module, string $message): void
+    {
+        self::addModuleLog($custom_module, $message, self::TYPE_CUSTOM_MODULE_INSTALLATION, null);
+    }
+
+    /**
      * Store a new module specific message (of the appropriate type) in the message log.
-     * code from: Fisharebest\Webtree\Log::addLog;
-     * Last check: 2026-04-05
+     * code from: Fisharebest\Webtrees\Log::addLog;
+     * Last check: 2026-12-01
      *
      * @param string    $message
      * @param string    $log_type
@@ -84,13 +101,25 @@ class CustomModuleLog extends Log
             $ip_address = '127.0.0.1';
         }
 
-        $table = \Illuminate\Database\Capsule\Manager::table('log');        
-        $table->insert([
-            'log_type'    => $log_type,
-            'log_message' => $message,
-            'ip_address'  => $ip_address,
-            'user_id'     => Auth::id(),
-            'gedcom_id'   => $tree instanceof Tree ? $tree->id() : null,
-        ]);
-    }    
+        if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
+            DB::query(table: 'log')->insert(values: [
+                'log_type'    => $log_type,
+                'log_message' => $message,
+                'ip_address'  => $ip_address,
+                'user_id'     => Auth::id(),
+                'gedcom_id'   => $tree?->id(),
+                'log_time'    => DB::now(),
+            ]);
+        }
+        else {
+            $table = IlluminateDB::table('log');
+            $table->insert([
+                'log_type'    => $log_type,
+                'log_message' => $message,
+                'ip_address'  => $ip_address,
+                'user_id'     => Auth::id(),
+                'gedcom_id'   => $tree instanceof Tree ? $tree->id() : null,
+            ]);
+        }
+    }
 }

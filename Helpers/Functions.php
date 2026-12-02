@@ -32,6 +32,7 @@ use Exception;
 use Fig\Http\Message\RequestMethodInterface;
 use Fisharebest\Collection\Collection;
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\Enums\AccessLevel;
 use Fisharebest\Webtrees\Fact;
 use Fisharebest\Webtrees\GedcomRecord;
@@ -42,7 +43,7 @@ use Fisharebest\Webtrees\Services\UserService;
 use Fisharebest\Webtrees\Validator;
 use Fisharebest\Webtrees\Webtrees;
 use Fisharebest\Webtrees\User;
-use Illuminate\Database\Capsule\Manager as DB;
+use Illuminate\Database\Capsule\Manager as IlluminateDB;
 use Illuminate\Support\Collection as IlluminateCollection;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Jefferson49\Webtrees\Log\CustomModuleLogInterface;
@@ -180,7 +181,7 @@ class Functions
                 ->value('setting_value') ?? $default;
         }
         else {
-            return DB::table('module_setting')
+            return IlluminateDB::table('module_setting')
                 ->where('module_name', '=', $module_name)
                 ->where('setting_name', '=', $setting_name)
                 ->value('setting_value') ?? $default;

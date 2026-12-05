@@ -45,8 +45,8 @@ use Psr\Http\Message\ServerRequestInterface;
 class CustomModuleLog extends Log
 {
     //Define additonal debug type
-    private const TYPE_DEBUG                      = 'debug';
-    private const TYPE_CUSTOM_MODULE_INSTALLATION = 'custom module installation';
+    private const TYPE_DEBUG         = 'debug';
+    private const TYPE_CONFIGURATION = 'config';
 
     /**
      * Only if debugging is activated, store a new module specific debug log in the message log.
@@ -65,7 +65,7 @@ class CustomModuleLog extends Log
     }
 
     /**
-     * Only if debugging is activated, store a new module specific debug log in the message log.
+     * Only if installation is activated, store a new module specific installation log in the message log.
      *
      * @param CustomModuleLogInterface $custom_module
      * @param string                   $message
@@ -74,7 +74,7 @@ class CustomModuleLog extends Log
      */
     public static function addCustomModuleInstallationLog(CustomModuleLogInterface $custom_module, string $message): void
     {
-        self::addModuleLog($custom_module, $message, self::TYPE_CUSTOM_MODULE_INSTALLATION, null);
+        self::addModuleLog($custom_module, $message, self::TYPE_CONFIGURATION, null);
     }
 
     /**
